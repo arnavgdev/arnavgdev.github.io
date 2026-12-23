@@ -10,6 +10,10 @@ export default defineConfig({
   site: "https://arnavgdev.github.io",
   base: "/",
 
+  // Keep the spaces between inline elements. Astro 7 drops them by default,
+  // which turns "Jul – Dec 2026" into "Jul– Dec 2026".
+  compressHTML: true,
+
   vite: {
     plugins: [tailwindcss()],
   },
