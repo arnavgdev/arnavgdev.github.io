@@ -1,105 +1,129 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { hero, links } from '../data/site';
+
+const sections = [
+  { id: 'experience', label: 'Experience' },
+  { id: 'research', label: 'Research' },
+  { id: 'projects', label: 'Projects' },
+];
+
+const icons = [
+  { label: 'LinkedIn', href: links.linkedin, icon: 'mdi:linkedin' },
+  { label: 'GitHub', href: links.github, icon: 'mdi:github' },
+  { label: 'Email', href: `mailto:${links.email}`, icon: 'mdi:email-outline' },
+  ...(links.resume ? [{ label: 'Resume', href: links.resume, icon: 'mdi:file-document-outline' }] : []),
+];
 ---
 
-<header class="sticky top-0 z-50 bg-black text-white font-mono shadow-md">
-  <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
+<header class="sticky top-0 z-50 bg-bar font-mono text-strong shadow-md">
+  <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
+    <a href="#top" class="text-xl font-bold whitespace-nowrap">{hero.name}</a>
 
-    <!-- Clickable name linking to home page -->
-    <a href="/" class="text-xl font-mono font-bold transition">
-      Arnav Gupta
-    </a>
-
-    <div class="flex flex-wrap items-center justify-end gap-3">
-      <nav class="whitespace-nowrap text-sm sm:text-base font-semibold text-gray-200">
-        <a href="#about" class="header-nav-link">About</a>
-        <span class="mx-2 text-gray-500">|</span>
-        <a href="#experience" class="header-nav-link">Experience</a>
-        <span class="mx-2 text-gray-500">|</span>
-        <a href="#research" class="header-nav-link">Research</a>
-        <span class="mx-2 text-gray-500">|</span>
-        <a href="#projects" class="header-nav-link">Projects</a>
-        <span class="mx-2 text-gray-500">|</span>
-        <a href="#academic" class="header-nav-link">Academic</a>
-        <span class="mx-2 text-gray-500">|</span>
-        <a href="#contact" class="header-nav-link">Contact</a>
+    <div class="flex items-center gap-4">
+      <nav aria-label="Sections" class="hidden items-center gap-1 font-semibold whitespace-nowrap text-body sm:flex md:gap-3">
+        {
+          sections.map(({ id, label }, i) => (
+            <>
+              {i > 0 && <span aria-hidden="true" class="text-gray-500">|</span>}
+              <a href={`#${id}`} class="section-link">{label}</a>
+            </>
+          ))
+        }
       </nav>
 
-      <nav class="flex items-center gap-2">
-        <a
-          href="https://www.linkedin.com/in/arnav-gupta-09884a22b"
-          target="_blank"
-          rel="noopener"
-          class="header-icon-button"
-          aria-label="LinkedIn"
-          title="LinkedIn"
-        >
-          <Icon name="mdi:linkedin" class="w-5 h-5" />
-        </a>
-
-        <a
-          href="https://github.com/arnav-gupta-123"
-          target="_blank"
-          rel="noopener"
-          class="header-icon-button"
-          aria-label="GitHub"
-          title="GitHub"
-        >
-          <Icon name="mdi:github" class="w-5 h-5" />
-        </a>
-
-        <a
-          href="mailto:arnavg363@gmail.com"
-          class="header-icon-button"
-          aria-label="Email"
-          title="Email"
-        >
-          <Icon name="mdi:email-outline" class="w-5 h-5" />
-        </a>
-
-        <a
-          href="/resume.pdf"
-          target="_blank"
-          rel="noopener"
-          class="header-icon-button"
-          aria-label="Resume"
-          title="Resume"
-        >
-          <Icon name="mdi:file-document-outline" class="w-5 h-5" />
-        </a>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        {
+          icons.map(({ label, href, icon }) => (
+            <a
+              href={href}
+              target={href.startsWith('mailto:') ? undefined : '_blank'}
+              rel="noopener"
+              class="bordered-button max-sm:px-1.5"
+              aria-label={label}
+              title={label}
+            >
+              <Icon name={icon} class="h-5 w-5" />
+            </a>
+          ))
+        }
 
         <button
           id="themeToggleButton"
           type="button"
-          class="header-icon-button"
+          class="bordered-button max-sm:px-1.5"
           aria-label="Toggle color theme"
           title="Toggle color theme"
         >
-          <Icon name="mdi:theme-light-dark" class="w-5 h-5" />
+          <Icon name="mdi:theme-light-dark" class="h-5 w-5" />
         </button>
-      </nav>
+      </div>
     </div>
   </div>
-
-  <script is:inline>
-    (() => {
-      const button = document.getElementById('themeToggleButton');
-
-      if (!(button instanceof HTMLButtonElement)) return;
-
-      const updateLabel = () => {
-        const currentTheme = window.siteTheme?.getTheme?.() ?? 'dark';
-        const action = currentTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-        button.setAttribute('aria-label', action);
-        button.setAttribute('title', action);
-      };
-
-      button.addEventListener('click', () => {
-        window.siteTheme?.toggleTheme?.();
-      });
-
-      window.addEventListener('theme:change', updateLabel);
-      updateLabel();
-    })();
-  </script>
 </header>
+
+<script is:inline>
+  (() => {
+    const button = document.getElementById('themeToggleButton');
+
+    if (!(button instanceof HTMLButtonElement)) return;
+
+    const updateLabel = () => {
+      const currentTheme = window.siteTheme?.getTheme?.() ?? 'dark';
+      const action = currentTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+      button.setAttribute('aria-label', action);
+      button.setAttribute('title', action);
+    };
+
+    button.addEventListener('click', () => {
+      window.siteTheme?.toggleTheme?.();
+    });
+
+    window.addEventListener('theme:change', updateLabel);
+    updateLabel();
+  })();
+</script>
+
+<script>
+  // Mark the link of whichever section crosses a line 40% of the way down the window.
+  const sectionLinks = document.querySelectorAll<HTMLAnchorElement>('.section-link');
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        for (const link of sectionLinks) {
+          if (link.hash === `#${target.id}`) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        }
+      }
+    },
+    { rootMargin: '-40% 0px -60% 0px' },
+  );
+
+  for (const section of document.querySelectorAll('main > section')) observer.observe(section);
+</script>
+
+<style>
+  .section-link {
+    border-radius: 0.35rem;
+    padding: 0.1rem 0.35rem;
+    transition:
+      background-color 160ms ease,
+      box-shadow 160ms ease,
+      color 160ms ease;
+  }
+
+  .section-link:hover {
+    background-color: var(--hover);
+    box-shadow: var(--hover-shadow);
+    color: var(--nav-current);
+  }
+
+  .section-link[aria-current] {
+    color: var(--nav-current);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+</style>

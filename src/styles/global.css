@@ -1,181 +1,184 @@
 @import "tailwindcss";
 
-:root {
+/*
+  Consolas comes first, so Windows looks the way it always has. Everyone else gets
+  Inconsolata, scaled so its characters are as wide as Consolas's and lines wrap alike.
+*/
+@font-face {
+  font-family: "Inconsolata Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  size-adjust: 110%;
+  src: url("@fontsource-variable/inconsolata/files/inconsolata-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* The palette. Every color on the site is one of these. */
+:root,
+.theme-dark {
   color-scheme: dark;
+  --page: black;
+  --grid: rgba(255 255 255 / 0.1);
+  --panel: rgba(15 23 42 / 0.78);
+  --panel-opaque: #0c1221; /* --panel over --page, to mask the spine behind hollow nodes */
+  --fill: rgba(148 163 184 / 0.1);
+  --bar: black;
+  --hover: rgba(255 255 255 / 0.1);
+  --hover-shadow: 0 0 0 1px rgba(255 255 255 / 0.2), 0 8px 18px rgba(2 6 23 / 0.35);
+  --line: rgba(203 213 225 / 0.22);
+  --line-strong: rgba(203 213 225 / 0.28);
+  --photo-ring: rgba(255 255 255 / 0.2);
+  --strong: white;
+  --nav-current: rgb(241 245 249);
+  --body: var(--color-gray-200);
+  --muted: var(--color-gray-300);
+  --link: var(--color-blue-400);
+  --skill: 0.82 0.13; /* lightness and chroma; skillsSection.astro adds the hue */
 }
 
-html {
-  scroll-behavior: smooth;
+.theme-light {
+  color-scheme: light;
+  --page: #f6f8fc;
+  --grid: rgba(15 23 42 / 0.08);
+  --panel: rgba(255 255 255 / 0.75);
+  --panel-opaque: #fdfdfe;
+  --fill: rgba(15 23 42 / 0.04);
+  --bar: rgba(255 255 255 / 0.9);
+  --hover: rgba(15 23 42 / 0.08);
+  --hover-shadow: 0 0 0 1px rgba(15 23 42 / 0.12), 0 8px 18px rgba(15 23 42 / 0.12);
+  --line: rgba(15 23 42 / 0.12);
+  --line-strong: rgba(15 23 42 / 0.16);
+  --photo-ring: rgba(15 23 42 / 0.18);
+  --strong: #0f172a;
+  --nav-current: #0f172a;
+  --body: #334155;
+  --muted: #475569;
+  --link: #1d4ed8;
+  --skill: 0.48 0.15;
 }
 
+/* `inline` makes utilities read the variables above, so they follow the theme. */
+@theme inline {
+  --font-mono: Consolas, "Inconsolata Variable", monospace;
+  --color-panel: var(--panel);
+  --color-bar: var(--bar);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-photo-ring: var(--photo-ring);
+  --color-strong: var(--strong);
+  --color-body: var(--body);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-accent: #38bdf8;
+  --color-accent-edge: #0ea5e9;
+}
+
+/* A small cross, ringed over anything clickable. crosshair.astro draws the long lines. */
 html,
 body {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Ccircle cx='15' cy='15' r='7.8' fill='none' stroke='%2338bdf8' stroke-width='2.6'/%3E%3Ccircle cx='15' cy='15' r='2.1' fill='%2338bdf8'/%3E%3C/svg%3E") 15 15, auto;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M15 7v16M7 15h16' fill='none' stroke='%230ea5e9' stroke-width='2.4'/%3E%3C/svg%3E") 15 15, crosshair;
 }
 
 a,
 button,
 summary,
 [role='button'] {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M4 4L26 15L4 26Z' fill='%2338bdf8'/%3E%3Cpath d='M4 4L26 15L4 26Z' fill='none' stroke='%230ea5e9' stroke-width='1.6'/%3E%3C/svg%3E") 5 15, pointer;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M15 7v16M7 15h16' fill='none' stroke='%230ea5e9' stroke-width='2.4'/%3E%3Ccircle cx='15' cy='15' r='11' fill='none' stroke='%230ea5e9' stroke-width='2.4'/%3E%3C/svg%3E") 15 15, pointer;
 }
 
-section[id],
-article[id] {
-  scroll-margin-top: 7.5rem;
+/* Anchors stop below the sticky header. */
+[id] {
+  scroll-margin-top: 5.5rem;
 }
 
-.logo-slot {
-  display: flex;
-  height: 6.25rem;
-  width: 6.25rem;
-  align-items: center;
-  justify-content: center;
-  align-self: start;
-  padding: 0.15rem;
-  border-radius: 0.65rem;
-  background-color: transparent;
-}
-
-.logo-slot-image {
-  height: 100%;
-  width: 100%;
-  object-fit: contain;
-}
-
-.header-icon-button {
-  display: flex;
-  align-items: center;
-  border: 1px solid rgb(156 163 175);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.header-icon-button:hover {
-  background-color: rgba(255 255 255 / 0.1);
-  box-shadow: 0 0 0 1px rgba(255 255 255 / 0.2), 0 8px 18px rgba(2 6 23 / 0.35);
-}
-
-.header-nav-link {
-  border-radius: 0.35rem;
-  padding: 0.1rem 0.35rem;
-  transition: background-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
-}
-
-.header-nav-link:hover {
-  background-color: rgba(255 255 255 / 0.1);
-  box-shadow: 0 0 0 1px rgba(255 255 255 / 0.2), 0 6px 14px rgba(2 6 23 / 0.3);
-  color: rgb(241 245 249);
-}
-
-html.theme-light {
-  color-scheme: light;
-}
-
-html.theme-light .header-icon-button:hover,
-html.theme-light .header-nav-link:hover {
-  background-color: rgba(15 23 42 / 0.08);
-  box-shadow: 0 0 0 1px rgba(15 23 42 / 0.12), 0 8px 18px rgba(15 23 42 / 0.12);
-}
-
-html.theme-light .header-nav-link:hover {
-  color: rgb(15 23 42);
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
 }
 
 .site-background {
-  background-color: black;
+  background-color: var(--page);
   background-image:
-    linear-gradient(to right, rgba(255 255 255 / 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255 255 255 / 0.1) 1px, transparent 1px);
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
   background-size: 30px 30px;
 }
 
-html.theme-dark .bg-black\/40 {
-  background-color: rgba(15 23 42 / 0.78) !important;
+/* In a layer, so utilities on the element can still adjust it. */
+@layer components {
+  .bordered-button {
+    display: flex;
+    align-items: center;
+    border: 1px solid rgb(156 163 175);
+    border-radius: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .bordered-button:hover {
+    background-color: var(--hover);
+    box-shadow: var(--hover-shadow);
+  }
 }
 
-html.theme-dark .bg-white\/5 {
-  background-color: rgba(148 163 184 / 0.1) !important;
+/* On touch screens, everything tappable is at least 44px tall to a finger. Looks the same. */
+@media (pointer: coarse) {
+  a,
+  button,
+  summary {
+    position: relative;
+  }
+
+  a::after,
+  button::after,
+  summary::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -3px;
+    left: -3px;
+    height: max(100%, 2.75rem);
+    transform: translateY(-50%);
+  }
 }
 
-html.theme-dark .border-white\/15 {
-  border-color: rgba(203 213 225 / 0.22) !important;
+/* The "+ details" toggle (expandable.astro). */
+.more > summary {
+  display: inline-block;
+  list-style: none;
 }
 
-html.theme-dark .border-white\/20 {
-  border-color: rgba(203 213 225 / 0.28) !important;
+.more > summary::-webkit-details-marker {
+  display: none;
 }
 
-html.theme-light .site-background {
-  background-color: #f6f8fc;
-  background-image:
-    linear-gradient(to right, rgba(15 23 42 / 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15 23 42 / 0.08) 1px, transparent 1px);
+.more > summary::before {
+  content: "+ ";
+  content: "+ " / "";
 }
 
-html.theme-light .bg-black {
-  background-color: rgba(255 255 255 / 0.9) !important;
-  color: #0f172a !important;
+.more[open] > summary::before {
+  content: "- ";
+  content: "- " / "";
 }
 
-html.theme-light .bg-black\/40 {
-  background-color: rgba(255 255 255 / 0.75) !important;
-}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 
-html.theme-light .bg-white\/5 {
-  background-color: rgba(15 23 42 / 0.04) !important;
-}
+  /* Opening and closing slides where the browser supports it, and snaps elsewhere. */
+  .more {
+    interpolate-size: allow-keywords;
+  }
 
-html.theme-light .hover\:bg-white\/10:hover {
-  background-color: rgba(15 23 42 / 0.08) !important;
-}
+  .more::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 200ms ease, content-visibility 200ms allow-discrete;
+  }
 
-html.theme-light .border-white\/15 {
-  border-color: rgba(15 23 42 / 0.12) !important;
-}
-
-html.theme-light .border-white\/20 {
-  border-color: rgba(15 23 42 / 0.16) !important;
-}
-
-html.theme-light .border-white\/30 {
-  border-color: rgba(15 23 42 / 0.22) !important;
-}
-
-html.theme-light .ring-white\/20,
-html.theme-light .ring-white\/30 {
-  --tw-ring-color: rgba(15 23 42 / 0.18) !important;
-}
-
-html.theme-light .text-white {
-  color: #0f172a !important;
-}
-
-html.theme-light .text-gray-100 {
-  color: #1e293b !important;
-}
-
-html.theme-light .text-gray-200 {
-  color: #334155 !important;
-}
-
-html.theme-light .text-gray-300 {
-  color: #475569 !important;
-}
-
-html.theme-light .text-pink-200 {
-  color: #9d174d !important;
-}
-
-html.theme-light .hover\:text-pink-100:hover {
-  color: #831843 !important;
-}
-
-html.theme-light .text-blue-400 {
-  color: #1d4ed8 !important;
-}
-
-html.theme-light .hover\:text-gray-400:hover {
-  color: #334155 !important;
+  .more[open]::details-content {
+    block-size: auto;
+  }
 }

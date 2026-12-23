@@ -1,0 +1,18 @@
+---
+// The translucent rounded box every section sits in.
+interface Props {
+  id: string;
+  title?: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<section
+  id={id}
+  aria-labelledby={`${id}-heading`}
+  class="mt-8 rounded-2xl border border-line-strong bg-panel p-6 sm:p-8"
+>
+  {title && <h2 id={`${id}-heading`} class="text-2xl font-bold">{title}</h2>}
+  <slot />
+</section>

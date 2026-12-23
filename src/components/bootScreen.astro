@@ -1,0 +1,146 @@
+---
+// A short terminal intro, once per session. The inline script in index.astro's <head>
+// decides whether it plays by putting `boot` on <html>. CSS then runs the whole thing and
+// hides it when it ends, so a script error can never leave it covering the page.
+import { boot } from '../data/site';
+
+// Milliseconds from the start.
+const TYPE = 400;
+const LINE = 160;
+const EXIT = TYPE + LINE * (boot.lines.length + 1);
+const EXIT_TYPE = 300;
+const CLEAR = 1900;
+---
+
+<div id="boot" class="boot theme-dark site-background font-mono" aria-hidden="true" style={`--at: ${CLEAR}ms`}>
+  <div class="mx-auto max-w-5xl px-4 pt-6 text-sm leading-6 sm:pt-12 sm:text-base sm:leading-7">
+    <p>
+      <span class="text-green-400">{boot.prompt}</span>
+      <span class="typing" style={`--chars: ${boot.command.length}; --for: ${TYPE}ms; --at: 0ms`}>{boot.command}</span><span class="block until" style={`--at: ${TYPE + LINE}ms`}></span>
+    </p>
+    {
+      boot.lines.map(({ key, value }, i) => (
+        <p class="line from" style={`--at: ${TYPE + LINE * (i + 1)}ms`}>
+          <span class="text-green-400">[ok]</span>
+          <span>{key}</span>
+          <span>{value}</span>
+        </p>
+      ))
+    }
+    <p class="from" style={`--at: ${EXIT}ms`}>
+      <span class="text-green-400">{boot.prompt}</span>
+      <span class="typing" style={`--chars: ${boot.exit.length}; --for: ${EXIT_TYPE}ms; --at: ${EXIT}ms`}>{boot.exit}</span><span class="block"></span>
+    </p>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement;
+
+  if (root.classList.contains('boot')) {
+    const listening = new AbortController();
+    const { signal } = listening;
+
+    const finish = () => {
+      root.classList.remove('boot');
+      listening.abort();
+    };
+
+    const screen = document.getElementById('boot');
+    screen?.addEventListener('animationend', (event) => event.target === screen && finish(), { signal });
+
+    addEventListener('click', finish, { signal });
+    addEventListener('wheel', finish, { signal, passive: true });
+    addEventListener('touchmove', finish, { signal, passive: true });
+    // Safari on iPhone sends no click here. Canceling the touch also stops it from
+    // landing on whatever link is underneath.
+    screen?.addEventListener(
+      'touchend',
+      (event) => {
+        event.preventDefault();
+        finish();
+      },
+      { signal },
+    );
+    addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === ' ') event.preventDefault(); // skip, without also paging down
+        finish();
+      },
+      { signal },
+    );
+  }
+</script>
+
+<style>
+  .boot {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    color: var(--strong);
+    animation: clear 300ms ease var(--at) forwards;
+  }
+
+  :global(html.boot) .boot {
+    display: block;
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: 4ch 8ch 1fr;
+    column-gap: 1ch;
+  }
+
+  .from {
+    animation: appear 1ms var(--at) backwards;
+  }
+
+  .until {
+    animation: appear 1ms var(--at) reverse forwards;
+  }
+
+  .typing {
+    display: inline-block;
+    overflow: hidden;
+    width: calc(var(--chars) * 1ch);
+    vertical-align: bottom;
+    white-space: nowrap;
+    animation: type var(--for) steps(var(--chars)) var(--at) backwards;
+  }
+
+  .block {
+    display: inline-block;
+    width: 1ch;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: var(--color-green-400);
+  }
+
+  @keyframes appear {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes type {
+    from {
+      width: 0;
+    }
+  }
+
+  @keyframes clear {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.boot) .boot {
+      display: none;
+    }
+  }
+</style>

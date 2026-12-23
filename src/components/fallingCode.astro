@@ -1,0 +1,94 @@
+---
+// Equations and code falling in the margins either side of the page, never behind the text.
+// They brighten and part around the mouse. Windows too narrow for margins show none.
+// To turn this off, remove <FallingCode /> from index.astro.
+import { falling } from '../data/site';
+---
+
+<canvas id="falling" aria-hidden="true" data-lines={JSON.stringify(falling)} class="pointer-events-none fixed inset-0 -z-10 text-link"
+></canvas>
+
+<script>
+  const canvas = document.getElementById('falling') as HTMLCanvasElement;
+  const context = canvas.getContext('2d');
+
+  if (context && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const COLUMN = 26;
+    const ROW = 18;
+    const REACH = 95; // how far the mouse is felt, in pixels
+    const FRAME = 1000 / 30;
+
+    const lines: string[] = JSON.parse(canvas.dataset.lines ?? '[]');
+    const mouse = { x: -999, y: -999 };
+    let columns: { x: number; text: string; head: number; speed: number; tail: number }[] = [];
+    let width = 0;
+    let height = 0;
+    let previous = 0;
+    let frame = 0;
+
+    // Random lines, one after another, enough to run past the bottom of the window.
+    const column = (x: number, head: number) => {
+      let text = '';
+      while (text.length * ROW < height + 400) text += lines[Math.floor(Math.random() * lines.length)] + '   ';
+      return { x, text, head, speed: 3 + Math.random() * 5, tail: 12 + Math.random() * 14 };
+    };
+
+    const paint = () => {
+      context.fillStyle = getComputedStyle(canvas).color;
+      context.font = `15px ${getComputedStyle(document.body).fontFamily}`;
+    };
+
+    const resize = () => {
+      const scale = Math.min(devicePixelRatio, 2);
+      const sameWidth = width === innerWidth; // phones change height as they scroll
+      width = innerWidth;
+      height = innerHeight;
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.scale(scale, scale);
+      paint();
+      if (sameWidth) return;
+
+      const { left, right } = document.getElementById('about')!.getBoundingClientRect();
+      const places: number[] = [];
+      for (let x = left - COLUMN; x >= 4; x -= COLUMN) places.push(x);
+      for (let x = right + COLUMN - 8; x <= width - 12; x += COLUMN) places.push(x);
+      columns = places.map((x) => column(x, (Math.random() * 1.6 - 0.4) * (height / ROW)));
+
+      cancelAnimationFrame(frame);
+      if (columns.length) frame = requestAnimationFrame(draw);
+    };
+
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      if (now - previous < FRAME) return;
+      const seconds = Math.min(0.1, (now - previous) / 1000);
+      previous = now;
+      context.clearRect(0, 0, width, height);
+
+      columns.forEach((drop, i) => {
+        drop.head += drop.speed * seconds;
+        if ((drop.head - drop.tail) * ROW > height) columns[i] = drop = column(drop.x, -Math.random() * 20);
+
+        const { x } = drop;
+        const last = Math.floor(drop.head);
+        for (let row = Math.max(0, Math.ceil(drop.head - drop.tail)); row <= last; row++) {
+          const y = (row + 1) * ROW;
+          const near = Math.exp(-((x - mouse.x) ** 2 + (y - mouse.y) ** 2) / (2 * REACH ** 2));
+          context.globalAlpha = Math.min(0.85, 0.36 * (1 - (drop.head - row) / drop.tail) + 0.45 * near);
+          context.fillText(drop.text[row] ?? '', x + Math.sign(x - mouse.x) * near * 14, y);
+        }
+      });
+    };
+
+    addEventListener('resize', resize);
+    addEventListener('theme:change', paint);
+    addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') Object.assign(mouse, { x: event.clientX, y: event.clientY });
+    });
+
+    resize();
+  }
+</script>

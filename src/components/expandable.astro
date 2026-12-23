@@ -1,0 +1,18 @@
+---
+// The "+ details" toggle. Plain <details>, so it needs no script.
+interface Props {
+  of: string; // what the details belong to, for screen readers
+  items: string[];
+  stack?: string[];
+}
+
+const { of, items, stack } = Astro.props;
+---
+
+<details class="more mt-2">
+  <summary class="text-sm text-link hover:underline">details<span class="sr-only">: {of}</span></summary>
+  <ul class="mt-2 max-w-[78ch] list-disc space-y-1.5 pl-5 text-body">
+    {items.map((item) => <li>{item}</li>)}
+  </ul>
+  {stack && <p class="mt-3 text-sm text-muted">{stack.join(', ')}</p>}
+</details>

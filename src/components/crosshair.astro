@@ -1,0 +1,88 @@
+---
+// Full-width lines and coordinates that follow the mouse. The cursor itself is in global.css.
+---
+
+<div id="crosshair" aria-hidden="true" hidden>
+  <div class="across"></div>
+  <div class="down"></div>
+  <p class="position"></p>
+</div>
+
+<script>
+  const crosshair = document.getElementById('crosshair')!;
+  const position = crosshair.querySelector('.position')!;
+
+  // Safari on phones and tablets makes up mouse moves after a tap, so also check for a real mouse.
+  const hasMouse = matchMedia('(any-hover: hover)');
+
+  addEventListener('pointermove', ({ clientX: x, clientY: y, pointerType }) => {
+    crosshair.hidden = pointerType !== 'mouse' || !hasMouse.matches;
+    crosshair.style.setProperty('--x', `${x}px`);
+    crosshair.style.setProperty('--y', `${y}px`);
+    crosshair.classList.toggle('near-right', x > innerWidth - 140);
+    crosshair.classList.toggle('near-top', y < 40);
+    position.textContent = `x ${Math.round(x)} y ${Math.round(y)}`;
+  });
+
+  document.documentElement.addEventListener('pointerleave', () => (crosshair.hidden = true));
+</script>
+
+<style>
+  #crosshair {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--link);
+  }
+
+  #crosshair[hidden] {
+    display: none;
+  }
+
+  .across,
+  .down {
+    position: absolute;
+    background: currentColor;
+    opacity: 0.4;
+  }
+
+  .across {
+    inset: 0 0 auto;
+    height: 1px;
+    transform: translateY(var(--y));
+  }
+
+  .down {
+    inset: 0 auto 0 0;
+    width: 1px;
+    transform: translateX(var(--x));
+  }
+
+  /* Above and right of the pointer, flipped near the edges. */
+  .position {
+    position: absolute;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    transform: translate(calc(var(--x) + 1rem), calc(var(--y) - 1.75rem));
+  }
+
+  .near-right .position {
+    transform: translate(calc(var(--x) - 100% - 1rem), calc(var(--y) - 1.75rem));
+  }
+
+  .near-top .position {
+    transform: translate(calc(var(--x) + 1rem), calc(var(--y) + 0.75rem));
+  }
+
+  .near-right.near-top .position {
+    transform: translate(calc(var(--x) - 100% - 1rem), calc(var(--y) + 0.75rem));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #crosshair {
+      display: none;
+    }
+  }
+</style>

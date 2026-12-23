@@ -1,0 +1,37 @@
+---
+import { skills } from '../data/site';
+import Panel from './panel.astro';
+---
+
+<Panel id="skills" title="Skills">
+  <dl class="mt-5 grid gap-x-6 sm:grid-cols-[auto_1fr] sm:gap-y-4">
+    {
+      skills.map(({ label, items }, i) => (
+        <div class="contents" style={`--hue: ${(i * 360) / skills.length + 20}`}>
+          <dt class="label font-semibold sm:py-0.5">{label}</dt>
+          <dd class="max-sm:mt-2 max-sm:mb-5">
+            <ul role="list" class="flex flex-wrap gap-2">
+              {items.map((item) => (
+                <li class="chip rounded-md border px-2 py-0.5 text-sm">{item}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</Panel>
+
+<style>
+  /* One hue per row, evenly spaced, at the lightness the theme sets. */
+  .label,
+  .chip {
+    --color: oklch(var(--skill) var(--hue));
+    color: var(--color);
+  }
+
+  .chip {
+    border-color: color-mix(in oklab, var(--color) 40%, transparent);
+    background: color-mix(in oklab, var(--color) 10%, transparent);
+  }
+</style>
