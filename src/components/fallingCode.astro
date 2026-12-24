@@ -56,7 +56,7 @@ import { falling } from '../data/site';
       paint();
       if (sameWidth) return;
 
-      const { left, right } = document.getElementById('about')!.getBoundingClientRect();
+      const { left, right } = document.getElementById('experience')!.getBoundingClientRect();
       const places: number[] = [];
       for (let x = left - COLUMN; x >= 4; x -= COLUMN) places.push(x);
       for (let x = right + COLUMN - 8; x <= width - 12; x += COLUMN) places.push(x);

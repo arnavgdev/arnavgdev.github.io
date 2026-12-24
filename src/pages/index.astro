@@ -9,6 +9,7 @@ import ExperienceSection from '../components/experienceSection.astro';
 import FallingCode from '../components/fallingCode.astro';
 import Footer from '../components/footer.astro';
 import Header from '../components/header.astro';
+import Opening from '../components/opening.astro';
 import ProjectsSection from '../components/projectsSection.astro';
 import ResearchSection from '../components/researchSection.astro';
 import ScrollMotion from '../components/scrollMotion.astro';
@@ -132,7 +133,7 @@ const person = {
     <Header />
 
     <main class="mx-auto w-full max-w-5xl flex-grow px-4 py-6">
-      <AboutSection />
+      <Opening><AboutSection /></Opening>
       <ExperienceSection />
       <ResearchSection />
       <ProjectsSection />

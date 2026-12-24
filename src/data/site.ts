@@ -51,6 +51,7 @@ export interface TimelineEntry {
   title: string;
   org: string;
   place?: string;
+  logo?: string; // a file in src/assets/logos, without the .png
   summary?: string; // always visible
   highlight?: string; // always visible, full-contrast text
   details?: string[]; // shown when expanded
@@ -66,6 +67,7 @@ export const tracks: Record<Track, string> = {
 export const timeline: TimelineEntry[] = [
   {
     id: "ta-cs372",
+    logo: "duke",
     track: "research",
     kind: "role",
     start: "2027-01",
@@ -101,6 +103,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "sydney",
+    logo: "sydney",
     track: "research",
     kind: "role",
     start: "2026-07",
@@ -113,6 +116,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "carmax",
+    logo: "carmax",
     track: "build",
     kind: "role",
     start: "2026-05",
@@ -147,6 +151,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "data-science-club",
+    logo: "duke",
     track: "build",
     kind: "role",
     start: "2025-01",
@@ -158,6 +163,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "duke-aml",
+    logo: "duke",
     track: "research",
     kind: "role",
     start: "2024-08",
@@ -181,6 +187,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "big-fin",
+    logo: "big-fin",
     track: "build",
     kind: "role",
     start: "2024-07",
@@ -201,6 +208,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "unh-iol",
+    logo: "unh-iol",
     track: "build",
     kind: "role",
     start: "2023-07",
@@ -219,6 +227,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "4th-vector",
+    logo: "4th-vector",
     track: "build",
     kind: "role",
     start: "2023-03",
@@ -238,6 +247,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "uncw",
+    logo: "uncw",
     track: "research",
     kind: "role",
     start: "2022-06",
@@ -254,6 +264,7 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "kidz-code",
+    logo: "kidz-code",
     track: "build",
     kind: "role",
     start: "2021-07",

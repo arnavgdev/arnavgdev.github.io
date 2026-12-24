@@ -33,7 +33,7 @@
   --body: var(--color-gray-200);
   --muted: var(--color-gray-300);
   --link: var(--color-blue-400);
-  --skill: 0.82 0.13; /* lightness and chroma; skillsSection.astro adds the hue */
+  --vivid: 0.82 0.13; /* lightness and chroma; the skills and the timeline add their own hues */
 }
 
 .theme-light {
@@ -54,7 +54,7 @@
   --body: #334155;
   --muted: #475569;
   --link: #1d4ed8;
-  --skill: 0.48 0.15;
+  --vivid: 0.48 0.15;
 }
 
 /* `inline` makes utilities read the variables above, so they follow the theme. */

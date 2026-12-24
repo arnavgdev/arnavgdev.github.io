@@ -1,6 +1,7 @@
 ---
 import { timeline, tracks, type Track } from '../data/site';
 import Expandable from './expandable.astro';
+import Logo from './logo.astro';
 import Panel from './panel.astro';
 
 const sides = Object.keys(tracks) as Track[];
@@ -19,31 +20,44 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     .sort((a, b) => a.length - b.length);
   return { year, entries: long.flatMap((entry, i) => (short[i] ? [short[i], entry] : [entry])) };
 });
+
+// One hue per label, evenly spaced around the wheel, from the site's blue at "now".
+const labels = ['now', ...years.map(({ year }) => year)];
+const hue = (label: string) => `--hue: ${Math.round(235 + (labels.indexOf(label) * 360) / labels.length)}`;
+
+// The line blends through them. scrollMotion.astro lines the colors up with the labels.
+const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})`).join(', ');
 ---
 
 <Panel id="experience" title="Experience">
   <div class="captions text-sm text-muted">
     {sides.map((side) => <p>{tracks[side]}</p>)}
-    <div class="rolling font-bold text-strong" aria-hidden="true">
+    <div class="rolling font-bold" aria-hidden="true">
       <!-- Blank until the first label scrolls under the titles; then scrollMotion.astro rolls through these. -->
-      <div class="list">{['', 'now', ...years.map(({ year }) => year)].map((label) => <p>{label}</p>)}</div>
+      <div class="list">
+        <p></p>
+        {labels.map((label) => <p style={hue(label)}>{label}</p>)}
+      </div>
     </div>
   </div>
 
   <div class="timeline text-body">
-    <div class="spine" aria-hidden="true"></div>
+    <div class="spine" style={`--colors: ${colors}`} aria-hidden="true"></div>
 
-    <h3 class={`year ${sides[0]}`}><span>now</span></h3>
-    <ul role="list" class="entries">
+    <h3 class={`year ${sides[0]}`} style={hue('now')}><span>now</span></h3>
+    <ul role="list" class="entries" style={hue('now')}>
       {
         ongoing.map(({ side, entries }) => (
           <li class={`now box ongoing ${side}`}>
             <ul role="list" aria-label={tracks[side]} class="space-y-3">
-              {entries.map(({ id, title, org }) => (
+              {entries.map(({ id, title, org, logo }) => (
                 <li>
-                  <a href={`#${id}`} class="group block leading-6">
-                    <span class="block font-semibold text-link group-hover:underline">{title}</span>
-                    <span class="block text-sm text-muted">{org}</span>
+                  <a href={`#${id}`} class="group flex items-center gap-3 leading-6">
+                    <Logo name={logo} />
+                    <span>
+                      <span class="block font-semibold text-link group-hover:underline">{title}</span>
+                      <span class="block text-sm text-muted">{org}</span>
+                    </span>
                   </a>
                 </li>
               ))}
@@ -56,8 +70,8 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     {
       years.map(({ year, entries }) => (
         <>
-          <h3 class={`year ${entries[0].track}`}><span>{year}</span></h3>
-          <ul role="list" class="entries">
+          <h3 class={`year ${entries[0].track}`} style={hue(year)}><span>{year}</span></h3>
+          <ul role="list" class="entries" style={hue(year)}>
             {entries.map((entry) => {
               const [from, to] = entry.date.split(' – ');
               return (
@@ -78,8 +92,13 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
                       </a>
                     )}
                   </div>
-                  <h4 class="title mt-1 leading-6 font-semibold text-strong">{entry.title}</h4>
-                  <p class="text-muted">{[entry.org, entry.place].filter(Boolean).join(', ')}</p>
+                  <div class:list={['flex items-start gap-3', entry.kind === 'role' ? 'mt-2' : 'mt-1']}>
+                    {entry.kind === 'role' && <Logo name={entry.logo} />}
+                    <div>
+                      <h4 class="title leading-6 font-semibold text-strong">{entry.title}</h4>
+                      <p class="text-muted">{[entry.org, entry.place].filter(Boolean).join(', ')}</p>
+                    </div>
+                  </div>
                   {entry.summary && <p class="mt-2">{entry.summary}</p>}
                   {entry.highlight && <p class="highlight mt-3 text-strong">{entry.highlight}</p>}
                   {entry.details && (
@@ -122,6 +141,13 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     display: none;
   }
 
+  /* The hue comes from the year. */
+  .year,
+  .box,
+  .rolling p {
+    --color: oklch(var(--vivid) var(--hue));
+  }
+
   /* scrollMotion.astro sets --drawn, from 0 to 1, as the page scrolls. */
   .spine {
     position: absolute;
@@ -136,16 +162,15 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     content: '';
     position: absolute;
     inset: 0 -0.5px;
-    background: var(--color-accent);
-    transform: scaleY(var(--drawn, 0));
-    transform-origin: top;
+    background: linear-gradient(in oklch, var(--colors));
+    clip-path: inset(0 0 calc((1 - var(--drawn, 1)) * 100%));
   }
 
   .year {
     display: flex;
     padding-block: 0.75rem 0.5rem;
     font-weight: 700;
-    color: var(--strong);
+    color: var(--color);
   }
 
   /* Opaque, to break the spine behind the label. */
@@ -174,9 +199,9 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
 
   .box {
     position: relative;
-    border: 1px solid var(--line);
+    border: 1px solid color-mix(in oklab, var(--color) 40%, transparent);
     border-radius: 0.75rem;
-    background: var(--fill);
+    background: color-mix(in oklab, var(--color) 9%, transparent);
     padding: 1rem;
   }
 
@@ -185,7 +210,7 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
   }
 
   .highlight {
-    border-left: 2px solid var(--color-accent-edge);
+    border-left: 2px solid var(--color);
     padding-left: 0.75rem;
   }
 
@@ -201,7 +226,7 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     font-size: 1rem;
   }
 
-  /* Node, level with the date: filled for roles, accent if ongoing, hollow for milestones. */
+  /* Node, level with the date: filled for roles, ringed if ongoing, hollow for milestones. */
   .box::before {
     content: '';
     position: absolute;
@@ -209,9 +234,9 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     left: calc(-1 * var(--gutter) - 1px);
     width: var(--node);
     height: var(--node);
-    border: 2px solid var(--strong);
+    border: 2px solid var(--color);
     border-radius: 50%;
-    background: var(--strong);
+    background: var(--color);
   }
 
   .milestone::before {
@@ -220,8 +245,7 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
   }
 
   .ongoing::before {
-    border-color: var(--color-accent-edge);
-    background: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color) 35%, transparent);
   }
 
   /* Connector, from the node to the box. */
@@ -232,7 +256,7 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
     right: 100%;
     width: calc(var(--gutter) - var(--node));
     height: 1px;
-    background: var(--line-strong);
+    background: color-mix(in oklab, var(--color) 50%, transparent);
   }
 
   .milestone::after {
@@ -279,6 +303,7 @@ const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].
 
     .rolling p {
       height: 1.25rem;
+      color: var(--color);
     }
 
     .rolling .list {

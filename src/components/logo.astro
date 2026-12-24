@@ -1,0 +1,48 @@
+---
+// A logo on a white tile, since most are dark ink that would vanish on the dark theme.
+// To add one, put <name>.png in src/assets/logos and set `logo: "<name>"` in site.ts.
+// Without one, the tile holds a plain code icon in the color of its year.
+import { Image } from 'astro:assets';
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+  name?: string;
+}
+
+const { name } = Astro.props;
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/logos/*.png', { eager: true });
+const file = files[`../assets/logos/${name}.png`];
+if (name && !file) throw new Error(`There is no src/assets/logos/${name}.png`);
+---
+
+<span class:list={['logo', { plain: !file }]}>
+  {file ? <Image src={file.default} alt="" width={48} densities={[1, 2, 3]} loading="eager" /> : <Icon name="mdi:code-tags" />}
+</span>
+
+<style>
+  .logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: white;
+    padding: 0.1875rem;
+  }
+
+  .logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 0.25rem;
+  }
+
+  .plain {
+    border-color: color-mix(in oklab, var(--color) 40%, transparent);
+    background: none;
+    color: var(--color);
+    font-size: 1.75rem;
+  }
+</style>

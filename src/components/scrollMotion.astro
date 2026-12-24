@@ -14,17 +14,28 @@
     const captions = document.querySelector<HTMLElement>('#experience .captions')!;
     const spine = document.querySelector<HTMLElement>('#experience .spine')!;
     const years = [...document.querySelectorAll('#experience .year')];
+    const hues = years.map((year) => Number(getComputedStyle(year).getPropertyValue('--hue')));
     const moving = [
       ...document.querySelectorAll<HTMLElement>(
-        '#experience .box, #research .py-5, #projects li, #skills dt, #skills li, #contact li',
+        '#about, .nudge, #experience, #experience .box, #research .py-5, #projects li, #skills dt, #skills li, #contact li',
       ),
-    ].map((element) => ({ element, isBox: element.matches('.box'), top: 0, bottom: 0, lag: 0, away: 0 }));
+    ].map((element) => ({
+      element,
+      isBox: element.matches('.box'),
+      isAbout: element.id === 'about',
+      isNudge: element.matches('.nudge'),
+      top: 0,
+      bottom: 0,
+      lag: 0,
+      away: 0,
+    }));
 
     // Positions on the page. They only change with the layout, so scrolling never measures.
-    const page = { height: 0, header: 0, titles: 0, lineTop: 0, lineHeight: 1, years: [] as number[] };
+    const page = { height: 0, first: 0, header: 0, titles: 0, lineTop: 0, lineHeight: 1, years: [] as number[] };
 
     const measure = () => {
       page.height = document.documentElement.scrollHeight;
+      page.first = document.documentElement.clientHeight; // unlike innerHeight, the same as phones hide their bars
       page.header = header.offsetHeight;
       page.titles = page.header + captions.offsetHeight;
       const line = spine.getBoundingClientRect();
@@ -36,6 +47,10 @@
         item.bottom = item.top + item.element.offsetHeight;
         item.lag = item.isBox ? 0 : (item.element.offsetLeft / innerWidth) * STAGGER;
       }
+
+      // Each color of the line sits level with the middle of its year's label.
+      const stops = page.years.map((bottom, i) => `oklch(var(--vivid) ${hues[i]}) ${Math.round(bottom - 16 - page.lineTop)}px`);
+      spine.style.setProperty('--colors', stops.join(', '));
     };
 
     const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -54,12 +69,14 @@
       const tip = y + Math.max(height * TIP, height - left);
 
       for (const item of moving) {
-        // 1 below the window, 0 in place, -1 under the header.
+        // 1 below the window, 0 in place, -1 under the header. The arrow is gone by the middle.
         let away = 0;
-        const leaving = clamp(1 - (item.bottom - y - (item.isBox ? page.titles : page.header)) / LEAVE);
+        const ceiling = item.isBox ? page.titles : item.isNudge ? height * 0.5 : page.header;
+        const range = item.isAbout || item.isNudge ? height * 0.3 : LEAVE;
+        const leaving = clamp(1 - (item.bottom - y - ceiling) / range);
         if (leaving) {
           away = -(leaving ** 2);
-        } else if (item.top > height) {
+        } else if (item.top > page.first && !item.isNudge) {
           // Not on screen from the start. What the page ends too soon for still arrives by its end.
           const toGo = Math.min(item.top - y - height * (1 - ARRIVE - item.lag), left);
           away = clamp(toGo / (height * ARRIVE)) ** 2;
@@ -77,8 +94,14 @@
       if (y !== before) spine.dataset.going = y > before ? 'down' : 'up';
       before = y;
 
-      const current = page.years.filter((bottom) => bottom - 16 < tip).length - 1;
-      years.forEach((year, i) => year.classList.toggle('current', i === current));
+      // The color at the tip is part of the way from one year's to the next.
+      const reached = page.years.filter((bottom) => bottom - 16 < tip).length;
+      years.forEach((year, i) => year.classList.toggle('reached', i < reached));
+      const from = Math.max(0, reached - 1);
+      const to = Math.min(years.length - 1, reached);
+      const part = from === to ? 0 : clamp((tip - page.years[from] + 16) / (page.years[to] - page.years[from]));
+      spine.style.setProperty('--hue', (hues[from] + (hues[to] - hues[from]) * part).toFixed(1));
+
       captions.style.setProperty('--row', `${page.years.filter((bottom) => bottom - y < page.titles + 8).length}`);
     };
 
@@ -146,6 +169,12 @@
       transform: translateX(calc(var(--away) * 2.5rem));
     }
 
+    /* About sinks back a little as the timeline comes up. */
+    .scroll-motion #about.away {
+      transform: scale(calc(1 + var(--away) * 0.08));
+      transform-origin: top;
+    }
+
     /* Dots grow as the line reaches them, and shrink as it draws back. */
     .scroll-motion .box::before {
       transition: scale 300ms cubic-bezier(0.3, 1.8, 0.6, 1);
@@ -155,13 +184,13 @@
       scale: 0.5;
     }
 
-    /* The year the line is in, and the pinned one above it. */
+    /* A year lights up in its color once the line gets there. */
     .scroll-motion .year span {
       transition: color 250ms ease;
     }
 
-    .scroll-motion .year.current span {
-      color: var(--link);
+    .scroll-motion .year:not(.reached) span {
+      color: var(--muted);
     }
 
     .scroll-motion .rolling .list {
@@ -176,7 +205,7 @@
       left: calc(50% - 0.375rem);
       width: 0.75rem;
       height: 0.625rem;
-      background: var(--color-accent);
+      background: oklch(var(--vivid) var(--hue));
       clip-path: polygon(0 0, 100% 0, 50% 100%);
       transition: rotate 250ms ease;
     }
