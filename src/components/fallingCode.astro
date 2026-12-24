@@ -1,6 +1,7 @@
 ---
 // Equations and code falling in the margins either side of the page, never behind the text.
-// They brighten and part around the mouse. Windows too narrow for margins show none.
+// They brighten and part around the mouse, fall faster as you scroll down, and climb as you
+// scroll up. Windows too narrow for margins show none.
 // To turn this off, remove <FallingCode /> from index.astro.
 import { falling } from '../data/site';
 ---
@@ -17,6 +18,7 @@ import { falling } from '../data/site';
     const ROW = 18;
     const REACH = 95; // how far the mouse is felt, in pixels
     const FRAME = 1000 / 30;
+    const PULL = 0.02; // rows per second added for each pixel per second of scrolling
 
     const lines: string[] = JSON.parse(canvas.dataset.lines ?? '[]');
     const mouse = { x: -999, y: -999 };
@@ -25,11 +27,14 @@ import { falling } from '../data/site';
     let height = 0;
     let previous = 0;
     let frame = 0;
+    let scroll = scrollY;
+    let scrolled = scroll;
+    let push = 0;
 
     // Random lines, one after another, enough to run past the bottom of the window.
     const column = (x: number, head: number) => {
       let text = '';
-      while (text.length * ROW < height + 400) text += lines[Math.floor(Math.random() * lines.length)] + '   ';
+      while (text.length * ROW < height + 500) text += lines[Math.floor(Math.random() * lines.length)] + '   ';
       return { x, text, head, speed: 3 + Math.random() * 5, tail: 12 + Math.random() * 14 };
     };
 
@@ -68,9 +73,19 @@ import { falling } from '../data/site';
       previous = now;
       context.clearRect(0, 0, width, height);
 
+      // Ease toward the scrolling speed, and back to a gentle fall when it stops.
+      const pull = seconds ? ((scroll - scrolled) / seconds) * PULL : 0;
+      push += (Math.max(-40, Math.min(40, pull)) - push) * 0.2;
+      scrolled = scroll;
+
       columns.forEach((drop, i) => {
-        drop.head += drop.speed * seconds;
+        drop.head += (drop.speed + push) * seconds;
         if ((drop.head - drop.tail) * ROW > height) columns[i] = drop = column(drop.x, -Math.random() * 20);
+        // Climbing: once it has left the top, another comes in from the bottom.
+        if (drop.head < 0 && drop.speed + push < 0) {
+          columns[i] = drop = column(drop.x, 0);
+          drop.head = height / ROW + drop.tail * Math.random();
+        }
 
         const { x } = drop;
         const last = Math.floor(drop.head);
@@ -84,6 +99,8 @@ import { falling } from '../data/site';
     };
 
     addEventListener('resize', resize);
+    // Read here, not while drawing, where it would make the browser work out the layout again.
+    addEventListener('scroll', () => (scroll = scrollY), { passive: true });
     addEventListener('theme:change', paint);
     addEventListener('pointermove', (event) => {
       if (event.pointerType === 'mouse') Object.assign(mouse, { x: event.clientX, y: event.clientY });

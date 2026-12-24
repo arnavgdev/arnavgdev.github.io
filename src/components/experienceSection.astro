@@ -5,85 +5,90 @@ import Panel from './panel.astro';
 
 const sides = Object.keys(tracks) as Track[];
 const newestFirst = [...timeline].sort((a, b) => b.start.localeCompare(a.start));
-const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))];
-const ongoing = newestFirst.filter((entry) => entry.end === null);
+const ongoing = sides.map((side) => ({
+  side,
+  entries: newestFirst.filter((entry) => entry.track === side && entry.end === null),
+}));
 
-// On narrow screens both sides share one column, and `order` interleaves each year by date.
-const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.id === id)}`;
+// Each year alternates between the sides, starting with the one that has less to show, so
+// both sides start level (see the wide layout below). On narrow screens `order` puts the
+// year back in date order.
+const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].map((year) => {
+  const [short, long] = sides
+    .map((side) => newestFirst.filter((entry) => entry.track === side && entry.start.startsWith(year)))
+    .sort((a, b) => a.length - b.length);
+  return { year, entries: long.flatMap((entry, i) => (short[i] ? [short[i], entry] : [entry])) };
+});
 ---
 
 <Panel id="experience" title="Experience">
-  <div class="timeline mt-5 text-body">
-    <div class="captions text-sm text-muted">
-      {sides.map((side) => <p class={side}>{tracks[side]}</p>)}
+  <div class="captions text-sm text-muted">
+    {sides.map((side) => <p>{tracks[side]}</p>)}
+    <div class="rolling font-bold text-strong" aria-hidden="true">
+      <!-- Blank until the first label scrolls under the titles; then scrollMotion.astro rolls through these. -->
+      <div class="list">{['', 'now', ...years.map(({ year }) => year)].map((label) => <p>{label}</p>)}</div>
     </div>
+  </div>
 
-    <h3 class="label">now</h3>
-    <div class="band">
+  <div class="timeline text-body">
+    <div class="spine" aria-hidden="true"></div>
+
+    <h3 class={`year ${sides[0]}`}><span>now</span></h3>
+    <ul role="list" class="entries">
       {
-        sides.map((side) => (
-          <div class={`side ${side}`}>
-            <ul role="list" aria-label={tracks[side]} class="now box ongoing space-y-3">
-              {ongoing
-                .filter((entry) => entry.track === side)
-                .map((entry) => (
-                  <li>
-                    <a href={`#${entry.id}`} class="block text-link hover:underline">
-                      {entry.title}, {entry.org}
-                    </a>
-                  </li>
-                ))}
+        ongoing.map(({ side, entries }) => (
+          <li class={`now box ongoing ${side}`}>
+            <ul role="list" aria-label={tracks[side]} class="space-y-3">
+              {entries.map(({ id, title, org }) => (
+                <li>
+                  <a href={`#${id}`} class="group block leading-6">
+                    <span class="block font-semibold text-link group-hover:underline">{title}</span>
+                    <span class="block text-sm text-muted">{org}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
-          </div>
+          </li>
         ))
       }
-    </div>
+    </ul>
 
     {
-      years.map((year) => (
+      years.map(({ year, entries }) => (
         <>
-          <h3 class="label">{year}</h3>
-          <div class="band">
-            {sides.map((side) => {
-              const entries = newestFirst.filter((entry) => entry.track === side && entry.start.startsWith(year));
+          <h3 class={`year ${entries[0].track}`}><span>{year}</span></h3>
+          <ul role="list" class="entries">
+            {entries.map((entry) => {
+              const [from, to] = entry.date.split(' – ');
               return (
-                entries.length > 0 && (
-                  <ul role="list" aria-label={tracks[side]} class={`side ${side}`}>
-                    {entries.map((entry) => {
-                      const [from, to] = entry.date.split(' – ');
-                      return (
-                        <li
-                          id={entry.id}
-                          class:list={['entry box', entry.kind, { ongoing: entry.end === null }]}
-                          style={order(entry.id)}
-                        >
-                          <p class="text-sm text-muted">
-                            <time datetime={entry.start}>{from}</time>
-                            {to && <Fragment>– {entry.end ? <time datetime={entry.end}>{to}</time> : to}</Fragment>}
-                            <span class="tag">· {tracks[side]}</span>
-                          </p>
-                          <h4 class="mt-1 text-lg leading-6 font-semibold text-strong">{entry.title}</h4>
-                          <p class="mt-1 text-muted">{[entry.org, entry.place].filter(Boolean).join(', ')}</p>
-                          {entry.summary && <p class="mt-2">{entry.summary}</p>}
-                          {entry.highlight && <p class="mt-2 text-strong">{entry.highlight}</p>}
-                          {entry.link && (
-                            <p class="mt-2 text-sm">
-                              <a href={entry.link.href} class="text-link hover:underline">
-                                {entry.link.label}
-                              </a>
-                            </p>
-                          )}
-                          {entry.details && (
-                            <Expandable of={`${entry.title}, ${entry.org}`} items={entry.details} stack={entry.stack} />
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )
+                <li
+                  id={entry.id}
+                  class:list={['entry box', entry.track, entry.kind, { ongoing: entry.end === null }]}
+                  style={`order: ${newestFirst.indexOf(entry)}`}
+                >
+                  <p class="tag text-sm text-muted">{tracks[entry.track]}</p>
+                  <div class="flex flex-wrap justify-between gap-x-4 text-sm">
+                    <p class="text-muted">
+                      <time datetime={entry.start}>{from}</time>
+                      {to && <Fragment>– {entry.end ? <time datetime={entry.end}>{to}</time> : to}</Fragment>}
+                    </p>
+                    {entry.link && (
+                      <a href={entry.link.href} class="text-link hover:underline">
+                        {entry.link.label}
+                      </a>
+                    )}
+                  </div>
+                  <h4 class="title mt-1 leading-6 font-semibold text-strong">{entry.title}</h4>
+                  <p class="text-muted">{[entry.org, entry.place].filter(Boolean).join(', ')}</p>
+                  {entry.summary && <p class="mt-2">{entry.summary}</p>}
+                  {entry.highlight && <p class="highlight mt-3 text-strong">{entry.highlight}</p>}
+                  {entry.details && (
+                    <Expandable of={`${entry.title}, ${entry.org}`} items={entry.details} stack={entry.stack} />
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
         </>
       ))
     }
@@ -108,48 +113,63 @@ const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.i
   .timeline {
     --node: 0.625rem;
     --gutter: 1.25rem;
+    position: relative;
+    isolation: isolate;
+    margin-top: 1rem;
   }
 
   .captions {
     display: none;
   }
 
-  .label {
-    padding-block: 0.5rem;
-    font-weight: 700;
-    color: var(--strong);
-  }
-
-  .label::before {
-    content: '[ ';
-    content: '[ ' / '';
-  }
-
-  .label::after {
-    content: ' ]';
-    content: ' ]' / '';
-  }
-
-  .band {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 0.5rem 0 1rem var(--gutter);
-  }
-
-  /* The spine. It stops at each label, so the label needs nothing behind it. */
-  .band::before {
-    content: '';
+  /* scrollMotion.astro sets --drawn, from 0 to 1, as the page scrolls. */
+  .spine {
     position: absolute;
-    inset-block: 0;
+    inset-block: 0.75rem 0;
     left: calc(var(--node) / 2);
+    z-index: -1;
     width: 1px;
     background: var(--line-strong);
   }
 
-  .side {
-    display: contents;
+  .spine::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5px;
+    background: var(--color-accent);
+    transform: scaleY(var(--drawn, 0));
+    transform-origin: top;
+  }
+
+  .year {
+    display: flex;
+    padding-block: 0.75rem 0.5rem;
+    font-weight: 700;
+    color: var(--strong);
+  }
+
+  /* Opaque, to break the spine behind the label. */
+  .year span {
+    background: var(--panel-opaque);
+    padding-right: 0.5rem;
+  }
+
+  .year span::before {
+    content: '[ ';
+    content: '[ ' / '';
+  }
+
+  .year span::after {
+    content: ' ]';
+    content: ' ]' / '';
+  }
+
+  .entries {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-left: var(--gutter);
+    reading-flow: flex-visual; /* Tab follows `order` where supported */
   }
 
   .box {
@@ -158,6 +178,27 @@ const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.i
     border-radius: 0.75rem;
     background: var(--fill);
     padding: 1rem;
+  }
+
+  .title {
+    font-size: 1.125rem;
+  }
+
+  .highlight {
+    border-left: 2px solid var(--color-accent-edge);
+    padding-left: 0.75rem;
+  }
+
+  /* Milestones are lighter than roles: an outline, and smaller type. */
+  .milestone {
+    background: none;
+    padding-block: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .milestone .title {
+    font-size: 1rem;
   }
 
   /* Node, level with the date: filled for roles, accent if ongoing, hollow for milestones. */
@@ -173,11 +214,12 @@ const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.i
     background: var(--strong);
   }
 
-  .box.milestone::before {
+  .milestone::before {
+    top: 1.0625rem;
     background: var(--panel-opaque);
   }
 
-  .box.ongoing::before {
+  .ongoing::before {
     border-color: var(--color-accent-edge);
     background: var(--color-accent);
   }
@@ -193,43 +235,103 @@ const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.i
     background: var(--line-strong);
   }
 
-  /* Two sides: the spine runs down the middle and each side stacks on its own. */
+  .milestone::after {
+    top: 1.375rem;
+  }
+
+  /*
+    Two sides, with the spine down the middle. Labels and boxes are floats: each side stacks
+    on its own, and a float never starts above one that comes before it in the source. So
+    the years stay in order down the page, while a side with room moves up to fill it.
+  */
   @media (min-width: 48rem) {
     .timeline {
-      --gutter: 2rem;
+      --gutter: 2.75rem;
       --node-gap: 3px; /* nodes sit beside the spine, so facing ones never overlap */
+      display: flow-root;
+      margin-top: 0;
     }
 
-    .captions,
-    .band {
+    /* Stays under the header, so it is always clear which side is which. */
+    .captions {
+      position: sticky;
+      top: 3.875rem;
+      z-index: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0;
-      padding-left: 0;
+      column-gap: 5.5rem;
+      margin-top: 0.75rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel-opaque);
+      padding-block: 0.5rem;
     }
 
-    .label {
+    /* A one-line window onto the list of years, over the spine. */
+    .rolling {
+      position: absolute;
+      top: 0.5rem;
+      left: 50%;
+      height: 1.25rem;
+      overflow: hidden;
       text-align: center;
+      transform: translateX(-50%);
     }
 
-    .band::before {
+    .rolling p {
+      height: 1.25rem;
+    }
+
+    .rolling .list {
+      transform: translateY(calc(var(--row, 0) * -1.25rem));
+    }
+
+    .entry {
+      scroll-margin-top: 7.5rem;
+    }
+
+    .spine {
       left: calc(50% - 0.5px);
     }
 
-    .side {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
+    .entries {
+      display: block;
+      padding: 0;
     }
 
     .research {
-      grid-column: 1;
-      padding-right: var(--gutter);
+      float: left;
+      clear: left;
     }
 
     .build {
-      grid-column: 2;
-      padding-left: var(--gutter);
+      float: right;
+      clear: right;
+    }
+
+    /* Half as wide as the timeline, so the label can center on the spine. */
+    .year {
+      align-items: end;
+      width: calc(50% - 1px);
+      height: 4rem; /* clears a dot on the other side, level with the top */
+      padding-block: 0 0.375rem;
+    }
+
+    .year span {
+      padding-inline: 0.25rem;
+      transform: translateX(-50%);
+    }
+
+    .year.research {
+      justify-content: end;
+    }
+
+    .year.research span {
+      transform: translateX(50%);
+    }
+
+    .box {
+      width: calc(50% - var(--gutter));
+      margin-bottom: 1rem;
     }
 
     .tag {
@@ -244,12 +346,12 @@ const order = (id: string) => `order: ${newestFirst.findIndex((entry) => entry.i
       width: calc(var(--gutter) - var(--node) - var(--node-gap));
     }
 
-    .research .box::before {
+    .research.box::before {
       left: auto;
       right: calc(var(--node-gap) - var(--gutter) - 1px);
     }
 
-    .research .box::after {
+    .research.box::after {
       right: auto;
       left: 100%;
     }

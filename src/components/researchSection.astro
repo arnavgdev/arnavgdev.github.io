@@ -33,9 +33,7 @@ const me = 'A. Gupta';
             </div>
             <p class="mt-1 max-w-[78ch] text-body">
               {authors.split(', ').map((author, i) => (
-                <>
-                  {i > 0 && ', '}<span class="whitespace-nowrap">{author.startsWith(me) ? <><strong class="font-bold text-strong">{me}</strong>{author.slice(me.length)}</> : author}</span>
-                </>
+                <>{i > 0 && ', '}<span class="whitespace-nowrap">{author.startsWith(me) ? <><strong class="font-bold text-strong">{me}</strong>{author.slice(me.length)}</> : author}</span></>
               ))}
             </p>
             {authorNote && <p class="mt-1 text-sm text-muted">{authorNote}</p>}
