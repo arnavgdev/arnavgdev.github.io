@@ -49,7 +49,7 @@
       }
 
       // Each color of the line sits level with the middle of its year's label.
-      const stops = page.years.map((bottom, i) => `oklch(var(--vivid) ${hues[i]}) ${Math.round(bottom - 16 - page.lineTop)}px`);
+      const stops = page.years.map((bottom, i) => `oklch(var(--vivid) ${hues[i]}) ${Math.round(bottom - 20 - page.lineTop)}px`);
       spine.style.setProperty('--colors', stops.join(', '));
     };
 
@@ -95,11 +95,11 @@
       before = y;
 
       // The color at the tip is part of the way from one year's to the next.
-      const reached = page.years.filter((bottom) => bottom - 16 < tip).length;
+      const reached = page.years.filter((bottom) => bottom - 20 < tip).length;
       years.forEach((year, i) => year.classList.toggle('reached', i < reached));
       const from = Math.max(0, reached - 1);
       const to = Math.min(years.length - 1, reached);
-      const part = from === to ? 0 : clamp((tip - page.years[from] + 16) / (page.years[to] - page.years[from]));
+      const part = from === to ? 0 : clamp((tip - page.years[from] + 20) / (page.years[to] - page.years[from]));
       spine.style.setProperty('--hue', (hues[from] + (hues[to] - hues[from]) * part).toFixed(1));
 
       captions.style.setProperty('--row', `${page.years.filter((bottom) => bottom - y < page.titles + 8).length}`);

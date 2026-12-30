@@ -1,10 +1,11 @@
 ---
 // About, centered on the first screen, with an arrow down to the timeline underneath.
+import { hero } from '../data/site';
 ---
 
 <div class="opening">
   <slot />
-  <a href="#experience" class="nudge" aria-label="Scroll to Experience"><span></span></a>
+  <a href="#experience" class="nudge text-sm text-muted">{hero.nudge}<span class="arrow"></span></a>
 </div>
 
 <style>
@@ -21,6 +22,7 @@
 
   .nudge {
     align-self: center;
+    text-align: center;
     margin-top: 0.75rem;
     padding: 0.5rem 1.5rem 2rem;
     animation: appear 700ms 1s ease backwards;
@@ -32,16 +34,17 @@
   }
 
   /* A short line with the same tip as the timeline's. */
-  .nudge span {
+  .arrow {
     display: block;
     position: relative;
     width: 2px;
-    height: 2.25rem;
+    height: 2rem;
+    margin: 0.5rem auto 0;
     background: linear-gradient(transparent, var(--color-accent));
     animation: nudge 1.8s ease-in-out infinite;
   }
 
-  .nudge span::after {
+  .arrow::after {
     content: '';
     position: absolute;
     top: 100%;
@@ -66,7 +69,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .nudge,
-    .nudge span {
+    .arrow {
       animation: none;
     }
   }

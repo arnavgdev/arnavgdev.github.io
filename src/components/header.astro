@@ -12,16 +12,18 @@ const icons = [
   { label: 'LinkedIn', href: links.linkedin, icon: 'mdi:linkedin' },
   { label: 'GitHub', href: links.github, icon: 'mdi:github' },
   { label: 'Email', href: `mailto:${links.email}`, icon: 'mdi:email-outline' },
-  ...(links.resume ? [{ label: 'Resume', href: links.resume, icon: 'mdi:file-document-outline' }] : []),
 ];
+
+// Tighter on phones, so all five fit beside the name.
+const button = 'bordered-button max-sm:px-1.5 max-[22.5rem]:px-1';
 ---
 
 <header class="sticky top-0 z-50 bg-bar font-mono text-strong shadow-md">
   <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
-    <a href="#top" class="text-xl font-bold whitespace-nowrap">{hero.name}</a>
+    <a href="#top" class="text-xl font-bold whitespace-nowrap max-[22.5rem]:text-base">{hero.name}</a>
 
     <div class="flex items-center gap-4">
-      <nav aria-label="Sections" class="hidden items-center gap-1 font-semibold whitespace-nowrap text-body sm:flex md:gap-3">
+      <nav aria-label="Sections" class="hidden items-center gap-1 font-semibold whitespace-nowrap text-body min-[44rem]:flex md:gap-3">
         {
           sections.map(({ id, label }, i) => (
             <>
@@ -39,7 +41,7 @@ const icons = [
               href={href}
               target={href.startsWith('mailto:') ? undefined : '_blank'}
               rel="noopener"
-              class="bordered-button max-sm:px-1.5"
+              class={button}
               aria-label={label}
               title={label}
             >
@@ -51,12 +53,21 @@ const icons = [
         <button
           id="themeToggleButton"
           type="button"
-          class="bordered-button max-sm:px-1.5"
+          class={button}
           aria-label="Toggle color theme"
           title="Toggle color theme"
         >
           <Icon name="mdi:theme-light-dark" class="h-5 w-5" />
         </button>
+
+        {
+          links.resume && (
+            <a href={links.resume} target="_blank" rel="noopener" class={`${button} gap-1.5 text-sm font-semibold`} title="Resume (PDF)">
+              <Icon name="mdi:file-document-outline" class="h-5 w-5" />
+              <span class="max-[51rem]:sr-only">Resume</span>
+            </a>
+          )
+        }
       </div>
     </div>
   </div>

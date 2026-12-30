@@ -1,0 +1,23 @@
+---
+// An organization's name, linked to its website if it has one.
+interface Props {
+  href?: string;
+}
+
+const { href } = Astro.props;
+---
+
+{href ? <a href={href} target="_blank" rel="noopener" class="text-link underline underline-offset-4"><slot /></a> : <slot />}
+
+<style>
+  /* Touch area. Padding, not the ::after in global.css, so both lines of a wrapped name count. */
+  @media (pointer: coarse) {
+    a {
+      padding-block: 0.75rem;
+    }
+
+    a::after {
+      content: none;
+    }
+  }
+</style>

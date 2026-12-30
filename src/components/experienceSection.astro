@@ -1,8 +1,9 @@
 ---
-import { timeline, tracks, type Track } from '../data/site';
+import { timeline, tracks, type TimelineEntry, type Track } from '../data/site';
 import Expandable from './expandable.astro';
 import Logo from './logo.astro';
 import Panel from './panel.astro';
+import SiteLink from './siteLink.astro';
 
 const sides = Object.keys(tracks) as Track[];
 const newestFirst = [...timeline].sort((a, b) => b.start.localeCompare(a.start));
@@ -11,14 +12,32 @@ const ongoing = sides.map((side) => ({
   entries: newestFirst.filter((entry) => entry.track === side && entry.end === null),
 }));
 
-// Each year alternates between the sides, starting with the one that has less to show, so
-// both sides start level (see the wide layout below). On narrow screens `order` puts the
-// year back in date order.
+// Each year is a grid with a row for every month something started, newest first. Going down
+// the line the months only ever go back, and entries that share a month start level.
+const month = (entry: TimelineEntry) => Number(entry.start.slice(0, 4)) * 12 + Number(entry.start.slice(5));
+
 const years = [...new Set(newestFirst.map((entry) => entry.start.slice(0, 4)))].map((year) => {
-  const [short, long] = sides
-    .map((side) => newestFirst.filter((entry) => entry.track === side && entry.start.startsWith(year)))
-    .sort((a, b) => a.length - b.length);
-  return { year, entries: long.flatMap((entry, i) => (short[i] ? [short[i], entry] : [entry])) };
+  const rows: TimelineEntry[][] = [];
+  for (const entry of newestFirst.filter(({ start }) => start.startsWith(year))) {
+    const row = rows.at(-1);
+    // Two on the same side in one month go one after the other.
+    if (row && month(row[0]) === month(entry) && row.every(({ track }) => track !== entry.track)) row.push(entry);
+    else rows.push([entry]);
+  }
+
+  // A row is at least as tall as the time to the next: 2.5rem a month, up to four months.
+  const gaps = rows.slice(1).map((row, i) => Math.min(4, month(rows[i][0]) - month(row[0])) * 2.5);
+
+  // Each entry reaches down to the next on its side, or to the spare row at the end. That one
+  // takes up the slack, so opening the last entry on one side leaves the other where it is.
+  const entries = rows.flatMap((row, i) =>
+    row.map((entry) => {
+      const next = rows.findIndex((later, j) => j > i && later.some(({ track }) => track === entry.track));
+      return { entry, rows: `${i + 1} / ${next < 0 ? -1 : next + 1}` };
+    }),
+  );
+
+  return { year, entries, rows: [...gaps.map((gap) => `minmax(${gap}rem, auto)`), 'auto', '1fr'].join(' ') };
 });
 
 // One hue per label, evenly spaced around the wheel, from the site's blue at "now".
@@ -44,21 +63,19 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
   <div class="timeline text-body">
     <div class="spine" style={`--colors: ${colors}`} aria-hidden="true"></div>
 
-    <h3 class={`year ${sides[0]}`} style={hue('now')}><span>now</span></h3>
+    <h3 class="year" style={hue('now')}><span>now</span></h3>
     <ul role="list" class="entries" style={hue('now')}>
       {
         ongoing.map(({ side, entries }) => (
           <li class={`now box ongoing ${side}`}>
-            <ul role="list" aria-label={tracks[side]} class="space-y-3">
-              {entries.map(({ id, title, org, logo }) => (
-                <li>
-                  <a href={`#${id}`} class="group flex items-center gap-3 leading-6">
-                    <Logo name={logo} />
-                    <span>
-                      <span class="block font-semibold text-link group-hover:underline">{title}</span>
-                      <span class="block text-sm text-muted">{org}</span>
-                    </span>
-                  </a>
+            <ul role="list" aria-label={tracks[side]} class="flex flex-col gap-3">
+              {entries.map(({ id, title, org, logo, site }) => (
+                <li class="flex items-center gap-3 leading-6">
+                  <Logo name={logo} />
+                  <div>
+                    <p><a href={`#${id}`} class="font-semibold text-link hover:underline">{title}</a></p>
+                    <p class="org text-sm text-muted"><SiteLink href={site}>{org}</SiteLink></p>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -68,17 +85,17 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
     </ul>
 
     {
-      years.map(({ year, entries }) => (
+      years.map(({ year, entries, rows }) => (
         <>
-          <h3 class={`year ${entries[0].track}`} style={hue(year)}><span>{year}</span></h3>
-          <ul role="list" class="entries" style={hue(year)}>
-            {entries.map((entry) => {
+          <h3 class="year" style={hue(year)}><span>{year}</span></h3>
+          <ul role="list" class="entries" style={`${hue(year)}; --rows: ${rows}`}>
+            {entries.map(({ entry, rows }) => {
               const [from, to] = entry.date.split(' – ');
               return (
                 <li
                   id={entry.id}
                   class:list={['entry box', entry.track, entry.kind, { ongoing: entry.end === null }]}
-                  style={`order: ${newestFirst.indexOf(entry)}`}
+                  style={`--rows: ${rows}`}
                 >
                   <p class="tag text-sm text-muted">{tracks[entry.track]}</p>
                   <div class="flex flex-wrap justify-between gap-x-4 text-sm">
@@ -92,11 +109,16 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
                       </a>
                     )}
                   </div>
-                  <div class:list={['flex items-start gap-3', entry.kind === 'role' ? 'mt-2' : 'mt-1']}>
-                    {entry.kind === 'role' && <Logo name={entry.logo} />}
+                  <div class="mt-2 flex items-start gap-3">
+                    <Logo name={entry.logo} />
                     <div>
-                      <h4 class="title leading-6 font-semibold text-strong">{entry.title}</h4>
-                      <p class="text-muted">{[entry.org, entry.place].filter(Boolean).join(', ')}</p>
+                      <!-- A milestone names the place in its title. -->
+                      <h4 class="title leading-6 font-semibold text-strong">
+                        <SiteLink href={entry.kind === 'milestone' ? entry.site : undefined}>{entry.title}</SiteLink>
+                      </h4>
+                      <p class="text-muted">
+                        <SiteLink href={entry.kind === 'role' ? entry.site : undefined}>{entry.org}</SiteLink>{entry.place && `, ${entry.place}`}
+                      </p>
                     </div>
                   </div>
                   {entry.summary && <p class="mt-2">{entry.summary}</p>}
@@ -122,7 +144,7 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
 
   openEntry(location.hash);
   addEventListener('hashchange', () => openEntry(location.hash));
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('.now a')) {
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.now a[href^="#"]')) {
     link.addEventListener('click', () => openEntry(link.hash));
   }
 </script>
@@ -194,7 +216,6 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
     flex-direction: column;
     gap: 1rem;
     padding-left: var(--gutter);
-    reading-flow: flex-visual; /* Tab follows `order` where supported */
   }
 
   .box {
@@ -205,6 +226,25 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
     padding: 1rem;
   }
 
+  /* On touch screens, a title takes the taps above it and the name under it the ones below. */
+  @media (pointer: coarse) {
+    .now ul {
+      gap: 1.75rem;
+    }
+
+    .now a {
+      padding-top: 1.125rem;
+    }
+
+    .now a::after {
+      content: none;
+    }
+
+    .now .org :global(a) {
+      padding-block: 0 1.25rem;
+    }
+  }
+
   .title {
     font-size: 1.125rem;
   }
@@ -212,18 +252,6 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
   .highlight {
     border-left: 2px solid var(--color);
     padding-left: 0.75rem;
-  }
-
-  /* Milestones are lighter than roles: an outline, and smaller type. */
-  .milestone {
-    background: none;
-    padding-block: 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-  }
-
-  .milestone .title {
-    font-size: 1rem;
   }
 
   /* Node, level with the date: filled for roles, ringed if ongoing, hollow for milestones. */
@@ -240,7 +268,6 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
   }
 
   .milestone::before {
-    top: 1.0625rem;
     background: var(--panel-opaque);
   }
 
@@ -259,20 +286,13 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
     background: color-mix(in oklab, var(--color) 50%, transparent);
   }
 
-  .milestone::after {
-    top: 1.375rem;
-  }
-
   /*
-    Two sides, with the spine down the middle. Labels and boxes are floats: each side stacks
-    on its own, and a float never starts above one that comes before it in the source. So
-    the years stay in order down the page, while a side with room moves up to fill it.
+    Two sides, with the spine down the middle. The rows are worked out above, from the months.
   */
   @media (min-width: 48rem) {
     .timeline {
       --gutter: 2.75rem;
       --node-gap: 3px; /* nodes sit beside the spine, so facing ones never overlap */
-      display: flow-root;
       margin-top: 0;
     }
 
@@ -319,43 +339,31 @@ const colors = labels.map((label) => `oklch(var(--vivid) ${hue(label).slice(7)})
     }
 
     .entries {
-      display: block;
+      display: grid;
+      grid-template: var(--rows, auto) / 1fr 1fr;
+      gap: 0 calc(2 * var(--gutter));
       padding: 0;
     }
 
     .research {
-      float: left;
-      clear: left;
+      grid-column: 1;
     }
 
     .build {
-      float: right;
-      clear: right;
+      grid-column: 2;
     }
 
-    /* Half as wide as the timeline, so the label can center on the spine. */
     .year {
-      align-items: end;
-      width: calc(50% - 1px);
-      height: 4rem; /* clears a dot on the other side, level with the top */
-      padding-block: 0 0.375rem;
+      justify-content: center;
     }
 
     .year span {
       padding-inline: 0.25rem;
-      transform: translateX(-50%);
-    }
-
-    .year.research {
-      justify-content: end;
-    }
-
-    .year.research span {
-      transform: translateX(50%);
     }
 
     .box {
-      width: calc(50% - var(--gutter));
+      grid-row: var(--rows, 1);
+      align-self: start;
       margin-bottom: 1rem;
     }
 

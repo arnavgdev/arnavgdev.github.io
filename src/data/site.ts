@@ -13,9 +13,8 @@ export const links = {
   email: "arnavg363@gmail.com",
   linkedin: "https://www.linkedin.com/in/arnavgdev/",
   github: "https://github.com/arnav-gupta-123",
-  // No resume on the site for now. When public/resume.pdf exists, change this to
-  // "/resume.pdf" and the header icon appears.
-  resume: null as string | null,
+  // A file in public/. The header's Resume button opens it; null removes the button.
+  resume: "/arnav_gupta_resume_website_copy.pdf" as string | null,
   source: "https://github.com/arnavgdev/arnavgdev.github.io",
 };
 
@@ -30,8 +29,10 @@ export const hero = {
     { label: "email", href: `mailto:${links.email}` },
     " or connect on ",
     { label: "LinkedIn", href: links.linkedin },
-    ".",
+    "!",
   ],
+  // Above the arrow at the bottom of the first screen.
+  nudge: "Scroll to learn more about me",
 };
 
 // ---------------------------------------------------------------------------
@@ -52,6 +53,7 @@ export interface TimelineEntry {
   org: string;
   place?: string;
   logo?: string; // a file in src/assets/logos, without the .png
+  site?: string; // the organization's website, opened by its name
   summary?: string; // always visible
   highlight?: string; // always visible, full-contrast text
   details?: string[]; // shown when expanded
@@ -68,6 +70,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "ta-cs372",
     logo: "duke",
+    site: "https://duke.edu/",
     track: "research",
     kind: "role",
     start: "2027-01",
@@ -78,32 +81,9 @@ export const timeline: TimelineEntry[] = [
     summary: "Introduction to Applied Machine Learning.",
   },
   {
-    id: "neurips-2026",
-    track: "research",
-    kind: "milestone",
-    start: "2026-12",
-    end: "2026-12",
-    date: "Dec 2026",
-    title: "Workshop paper at NeurIPS 2026",
-    org: "Foundation Models for the Brain and Body",
-    summary: "Co-author of the paper presenting bigP3BCI, an open P300 speller dataset.",
-    link: { label: "Publications", href: "#publications" },
-  },
-  {
-    id: "graz-2026",
-    track: "research",
-    kind: "milestone",
-    start: "2026-09",
-    end: "2026-09",
-    date: "Sep 2026",
-    title: "Paper and poster at the 10th Graz BCI Conference",
-    org: "Graz, Austria",
-    summary: "First author. How priors from generic models affect calibrating a P300 BCI to a new user.",
-    link: { label: "Publications", href: "#publications" },
-  },
-  {
     id: "sydney",
     logo: "sydney",
+    site: "https://www.sydney.edu.au/",
     track: "research",
     kind: "role",
     start: "2026-07",
@@ -117,6 +97,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "carmax",
     logo: "carmax",
+    site: "https://www.carmax.com/",
     track: "build",
     kind: "role",
     start: "2026-05",
@@ -137,38 +118,28 @@ export const timeline: TimelineEntry[] = [
     ],
     stack: ["Python", "LangGraph", "CrewAI", "ChromaDB", "Azure Functions", "Cosmos DB", "Redis", "React"],
   },
-  {
-    id: "aaai-26",
-    track: "research",
-    kind: "milestone",
-    start: "2026-01",
-    end: "2026-01",
-    date: "Jan 2026",
-    title: "Student abstract at AAAI-26",
-    org: "AAAI Conference on Artificial Intelligence",
-    summary: "Co-first author. Training-data quality versus quantity for P300 BCIs in users with ALS.",
-    link: { label: "Publications", href: "#publications" },
-  },
-  {
-    id: "data-science-club",
-    logo: "duke",
-    track: "build",
-    kind: "role",
-    start: "2025-01",
-    end: null,
-    date: "2025 – present",
-    title: "Co-founder and President",
-    org: "Duke Data Science Club",
-    summary: "A club for Kaggle and data science competitions.",
-  },
+  // Hidden for now. To bring it back, uncomment this entry.
+  // {
+  //   id: "data-science-club",
+  //   logo: "duke",
+  //   track: "build",
+  //   kind: "role",
+  //   start: "2025-01",
+  //   end: null,
+  //   date: "2025 – present",
+  //   title: "Co-founder and President",
+  //   org: "Duke Data Science Club",
+  //   summary: "A club for Kaggle and data science competitions.",
+  // },
   {
     id: "duke-aml",
-    logo: "duke",
+    logo: "duke-aml",
+    site: "https://amll.pratt.duke.edu/",
     track: "research",
     kind: "role",
-    start: "2024-08",
+    start: "2025-05",
     end: null,
-    date: "Aug 2024 – present",
+    date: "May 2025 – present",
     title: "Undergraduate Researcher",
     org: "Duke Applied Machine Learning Lab",
     summary:
@@ -177,6 +148,8 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: "duke",
+    logo: "duke",
+    site: "https://duke.edu/",
     track: "research",
     kind: "milestone",
     start: "2024-08",
@@ -188,6 +161,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "big-fin",
     logo: "big-fin",
+    site: "https://bigfinscientific.com/",
     track: "build",
     kind: "role",
     start: "2024-07",
@@ -209,6 +183,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "unh-iol",
     logo: "unh-iol",
+    site: "https://www.iol.unh.edu/",
     track: "build",
     kind: "role",
     start: "2023-07",
@@ -228,6 +203,8 @@ export const timeline: TimelineEntry[] = [
   {
     id: "4th-vector",
     logo: "4th-vector",
+    // The site is offline (checked December 2026). Uncomment to link it once it loads again.
+    // site: "https://www.4thvectortech.com/",
     track: "build",
     kind: "role",
     start: "2023-03",
@@ -248,6 +225,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "uncw",
     logo: "uncw",
+    site: "https://uncw.edu/",
     track: "research",
     kind: "role",
     start: "2022-06",
@@ -265,6 +243,7 @@ export const timeline: TimelineEntry[] = [
   {
     id: "kidz-code",
     logo: "kidz-code",
+    site: "https://sites.google.com/view/kidzcode123",
     track: "build",
     kind: "role",
     start: "2021-07",
@@ -275,7 +254,7 @@ export const timeline: TimelineEntry[] = [
     summary: "A technical-education nonprofit I started in high school through cold outreach.",
     highlight: "It now reaches 150+ students.",
     details: [
-      "The first curriculum was built around what I found interesting, and students quietly disengaged. I rebuilt it from retention data.",
+      "Learned to build the curriculum around what keeps students engaged, not just what I found interesting.",
     ],
   },
 ];
@@ -318,9 +297,7 @@ export const research = {
       authors: "A. Gupta, B. O. Mainsah, L. M. Collins",
       venue: "10th Graz Brain-Computer Interface Conference, 2026",
       role: "First author",
-      // This is the DOI of the proceedings volume. Swap in the paper's own DOI or
-      // DukeSpace link when Arnav has it.
-      link: { label: "Proceedings", href: "https://doi.org/10.3217/978-3-99161-093-9" },
+      link: { label: "Paper", href: "https://repository.tugraz.at/catalogue/kqn0c-agn77" },
     },
     {
       title:

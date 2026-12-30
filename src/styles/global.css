@@ -73,7 +73,7 @@
   --color-accent-edge: #0ea5e9;
 }
 
-/* A small cross, ringed over anything clickable. crosshair.astro draws the long lines. */
+/* A small cross, ringed over anything clickable. */
 html,
 body {
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M15 7v16M7 15h16' fill='none' stroke='%230ea5e9' stroke-width='2.4'/%3E%3C/svg%3E") 15 15, crosshair;
